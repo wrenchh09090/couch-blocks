@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Couch Blocks</title>
+<meta name="claude:search" content="A falling-blocks game in the style of Tetris for two devices. One device, such as a tablet, is the screen and shows the game; a phone becomes the remote with left, right, rotate, down and drop buttons. You link them by tapping the screen in a list or typing its four-digit code. Red poster look with chunky toy blocks.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&family=Russo+One&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;overflow:hidden;background:#c4271b;color:#fff;font:16px/1.45 Rubik,system-ui,sans-serif;--ink:#1f0e0c;--sun:#ffd53d;--deep:#8a160e;--big:"Russo One",Impact,system-ui,sans-serif}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+section{height:100%;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font:clamp(34px,8vw,52px)/1.05 var(--big);margin:0 0 8px;text-wrap:balance}
+h2{font:600 16px/1.3 Rubik,system-ui,sans-serif;margin:0 0 10px}
+p{margin:0 0 16px;max-width:44ch}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.pill{min-height:44px;padding:8px 18px;border:0;border-radius:8px;background:#fff;color:var(--ink);font-weight:600}
+.quiet{min-height:44px;padding:8px 12px;margin-left:-12px;border:0;background:none;text-decoration:underline;text-underline-offset:4px}
+
+#home{display:grid;align-content:center;justify-items:center;text-align:center;gap:8px}
+.roles{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(12px,4vw,48px);width:min(100%,760px);align-items:end;margin-top:12px}
+.roles button{border:0;background:none;padding:0;display:grid;gap:14px;justify-items:center;align-content:end}
+.roles svg{width:100%;max-height:46vh;filter:none}
+.roles b{background:#fff;color:var(--ink);border-radius:8px;padding:10px 20px;font:20px/1.2 var(--big)}
+.roles button:hover b{background:var(--sun)}
+
+#join{display:grid;align-content:center;justify-content:center;grid-template-columns:minmax(0,440px);gap:20px}
+#join h1,#join p{margin:0}
+#list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+#list button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:64px;font-size:18px}
+#list button b{font:28px/1 var(--big)}
+form{display:flex;flex-wrap:wrap;gap:10px}
+#code{flex:1 1 180px;height:64px;border:0;border-radius:8px;background:var(--ink);color:#fff;font:34px/1 var(--big);letter-spacing:.25em;text-align:center}
+form .pill{min-height:64px;background:var(--sun);font-size:18px}
+#error{flex:1 0 100%;margin:0;min-height:1.45em}
+
+#pad{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#link{flex:1;text-align:right}
+.keys{display:grid;grid-template:"p p p" 64px "l r u" 1.7fr "d d x" 1fr/1fr 1fr 2fr;gap:14px;max-height:620px;align-self:end;height:100%;width:100%}
+.keys button{touch-action:none;border:0;border-radius:14px;background:#fff;color:var(--ink);box-shadow:inset 0 7px #ffffff,inset 0 -9px #d9c6c1,0 6px 0 var(--deep);font:600 16px/1.1 Rubik,system-ui,sans-serif;display:grid;place-content:center;justify-items:center;gap:8px;padding:0 4px 6px}
+.keys button.on{transform:translateY(5px);box-shadow:inset 0 -5px #d9c6c1,0 1px 0 var(--deep)}
+.keys svg{width:clamp(34px,11vmin,60px);fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.keys [data-k=u]{background:var(--sun);box-shadow:inset 0 -9px #d9a31c,0 6px 0 var(--deep);font-size:20px}
+.keys [data-k=u].on{box-shadow:inset 0 -5px #d9a31c,0 1px 0 var(--deep)}
+.keys [data-k=u] svg{width:clamp(48px,18vmin,96px);stroke-width:2.6}
+.keys [data-k=p]{background:var(--ink);color:#fff;box-shadow:inset 0 -7px #0c0403,0 6px 0 var(--deep);font:22px/1 var(--big)}
+.keys button:disabled{opacity:.45}
+@media(max-height:480px){.keys{grid-template:"l r p u" 1.5fr "d d x u" 1fr/1fr 1fr 1fr 1.4fr;gap:12px}#pad{gap:8px}}
+
+#screen{padding:0}
+.stage{container-type:size;width:100%;height:100%;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;justify-content:center;align-content:center;gap:clamp(16px,4cqw,56px);grid-template-columns:minmax(0,220px) auto minmax(0,220px)}
+.well{position:relative;height:min(100cqh,calc((100cqw - 300px)*2));aspect-ratio:1/2;container-type:size;background:var(--ink);box-shadow:0 0 0 8px var(--deep);border-radius:2px}
+canvas{display:block;width:100%;height:100%}
+.well canvas{position:absolute;inset:0}
+.stats{text-align:right;align-self:end;margin:0}
+.stats dt{margin-top:14px}
+.stats dd{margin:0;font:clamp(24px,5cqw,44px)/1 var(--big);font-variant-numeric:tabular-nums}
+#score{font-size:clamp(30px,7cqw,64px)}
+.side{display:flex;flex-direction:column;align-items:start;gap:12px}
+.side h2{margin:0}
+#next{width:min(100%,150px);height:auto;aspect-ratio:2/1}
+#status{margin:auto 0 0}
+#cover{position:absolute;inset:0;background:#1f0e0ce6;display:grid;align-content:center;justify-items:center;text-align:center;padding:6cqw;font-size:max(14px,5cqw)}
+#cover h1{font-size:max(26px,14cqw);margin:0 0 3cqw}
+#cover h1.code{font-size:30cqw;letter-spacing:.04em;color:var(--sun)}
+#cover p{margin:0}
+@media(max-aspect-ratio:1/1){
+  .stage{grid-template:"s n" auto "w w" auto/minmax(0,1fr) auto}
+  .well{height:min(calc(100cqh - 132px),200cqw);grid-area:w;justify-self:center}
+  .stats{grid-area:s;text-align:left;display:grid;grid-template:"a b c" auto "d e f" auto/2fr 1fr 1fr;align-self:start;gap:0 12px}
+  .stats dt{margin:0;grid-row:1}.stats dd{grid-row:2}
+  .side{grid-area:n;gap:4px}
+  .side h2,#status{display:none}
+  #next{width:92px}
+}
+</style>
+</head>
+<body>
+<svg id="sky" viewBox="0 0 48 30" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+
+<section id="home">
+  <h1>Couch Blocks</h1>
+  <p>Open this page on two devices, then pick what this one is.</p>
+  <div class="roles">
+    <button id="asScreen"><svg id="tablet" viewBox="0 0 200 150" aria-hidden="true"></svg><b>Screen</b></button>
+    <button id="asPad"><svg id="phone" viewBox="0 0 80 150" aria-hidden="true"></svg><b>Remote</b></button>
+  </div>
+  <claude-share></claude-share>
+</section>
+
+<section id="join" hidden>
+  <div><h1>Connect to your screen</h1><p id="found" role="status"></p></div>
+  <div id="near"><h2 id="nearTitle"></h2><ul id="list"></ul></div>
+  <div>
+    <h2><label for="code">Code shown on the screen</label></h2>
+    <form id="codeForm">
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-describedby="error">
+      <button class="pill">Connect</button>
+      <p id="error" role="alert"></p>
+    </form>
+  </div>
+  <div><button class="quiet back">Change role</button></div>
+</section>
+
+<section id="pad" hidden>
+  <header><button class="quiet" id="unlink">Disconnect</button><span id="link" role="status"></span></header>
+  <div class="keys">
+    <button data-k="p" style="grid-area:p">Play</button>
+    <button data-k="l" style="grid-area:l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>Left</button>
+    <button data-k="r" style="grid-area:r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>Right</button>
+    <button data-k="u" style="grid-area:u"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13a8 8 0 1 1-2.3-6.6L20.5 9M20.5 3.5V9H15"/></svg>Rotate</button>
+    <button data-k="d" style="grid-area:d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 9 8 8 8-8"/></svg>Down</button>
+    <button data-k="x" style="grid-area:x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M6 9l6 6 6-6M4 21h16"/></svg>Drop</button>
+  </div>
+</section>
+
+<section id="screen" hidden>
+  <div class="stage">
+    <dl class="stats">
+      <dt>Score</dt><dd id="score">0</dd>
+      <dt>Level</dt><dd id="level">1</dd>
+      <dt>Lines</dt><dd id="lines">0</dd>
+    </dl>
+    <div class="well">
+      <canvas id="board" role="img" aria-label="Game board"></canvas>
+      <div id="cover" role="status"><h1 id="coverTitle"></h1><p id="coverText"></p></div>
+    </div>
+    <div class="side">
+      <h2>Next</h2>
+      <canvas id="next" role="img" aria-label="Next piece"></canvas>
+      <p id="status"></p>
+      <button class="quiet back">Change role</button>
+    </div>
+  </div>
+</section>
+
+<script src="game.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const COLORS = { I: '#62cbe8', J: '#4a74ea', L: '#f58d2c', O: '#ffd53d', S: '#62bb5c', T: '#b06ad0', Z: '#ff6f61' };
+
+/* ---- Linking. A device announces what it is; everyone hears everyone. ---- */
+
+// Same calls as Claude's own room, for when the page comes from server.js on your Wi-Fi.
+function wifiRoom() {
+  const id = Math.random().toString(36).slice(2);
+  const onList = [], onLine = [];
+  let mine = {}, list = [], busy = false, again = false;
+  const push = async () => {
+    if (busy) return void (again = true);
+    busy = true;
+    do {
+      again = false;
+      await fetch(`presence?id=${id}`, { method: 'POST', body: JSON.stringify(mine), signal: AbortSignal.timeout(3000) }).catch(() => {});
+    } while (again);
+    busy = false;
+  };
+  const events = new EventSource(`events?id=${id}`);
+  events.onopen = () => { push(); onLine.forEach(f => f(true)); };
+  events.onerror = () => onLine.forEach(f => f(false));
+  events.onmessage = e => {
+    list = JSON.parse(e.data).map(p => ({ ...p, sameTab: p.peer === id }));
+    onList.forEach(f => f({ peers: list }));
+  };
+  setInterval(push, 4000);
+  return {
+    peers: () => list,
+    presence: async patch => { Object.assign(mine, patch); push(); },
+    onPeers: f => onList.push(f),
+    onConnection: f => onLine.push(f),
+  };
+}
+
+// Same calls again, for any ordinary https site: no sign-in. PeerJS introduces the two devices
+// by code, then they talk directly, over your Wi-Fi when they share it.
+async function webRoom() {
+  await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'peerjs.min.js', onload: ok, onerror: no })));
+  const name = c => `couch-blocks-${location.host.replace(/\W+/g, '-')}-${c}`;
+  const onList = [], onLine = [], links = new Map(); // other device -> { conn, presence, at }
+  let me, mine = {}, hosting = '';
+  const peers = () => [{ peer: me.id, presence: mine, sameTab: true },
+    ...[...links].filter(([, l]) => l.presence).map(([peer, l]) => ({ peer, presence: l.presence, sameTab: false }))];
+  const tell = () => {
+    onLine.forEach(f => f(me.open || peers().length > 1));
+    onList.forEach(f => f({ peers: peers() }));
+  };
+  const drop = conn => {
+    if (links.get(conn.peer)?.conn !== conn) return;
+    links.delete(conn.peer);
+    conn.close();
+    tell();
+  };
+  const wire = conn => {
+    const link = { conn, at: Date.now() };
+    links.set(conn.peer, link);
+    conn.on('open', () => conn.send(mine));
+    conn.on('data', d => { link.presence = Object(d); link.at = Date.now(); if (links.get(conn.peer) === link) tell(); });
+    conn.on('close', () => drop(conn));
+    conn.on('error', () => drop(conn));
+  };
+  const dial = c => {
+    if (!links.has(name(c)) && !me.disconnected) wire(me.connect(name(c), { reliable: true, serialization: 'json' }));
+  };
+  const open = () => {
+    const old = me, p = me = new Peer(hosting || 'remote-' + Math.random().toString(36).slice(2));
+    links.clear();
+    old?.destroy();
+    const mineOnly = f => x => { if (p === me) f(x); };
+    p.on('open', mineOnly(tell));
+    p.on('disconnected', mineOnly(tell));
+    p.on('connection', mineOnly(wire));
+    p.on('error', mineOnly(e => {
+      if (e.type === 'unavailable-id') return go('screen'); // someone has this code: draw another
+      if (e.type === 'peer-unavailable') for (const l of [...links.values()]) if (!l.presence) drop(l.conn);
+    }));
+  };
+  open();
+  setInterval(() => {
+    if (me.destroyed) open(); else if (me.disconnected) me.reconnect();
+    for (const { conn, at } of [...links.values()]) {
+      if (Date.now() - at > 12000) drop(conn); else if (conn.open) conn.send(mine);
+    }
+    if (mine.role === 'pad') dial(mine.to);
+  }, 4000);
+  addEventListener('pagehide', () => me.destroy());
+  return {
+    peers,
+    presence: async patch => {
+      Object.assign(mine, patch);
+      const host = mine.role === 'screen' ? name(mine.code) : '';
+      if (host !== hosting) hosting = host, open();
+      for (const { conn } of links.values()) if (conn.open) conn.send(mine);
+      if (mine.role === 'pad') dial(mine.to);
+    },
+    onPeers: f => onList.push(f),
+    onConnection: f => onLine.push(f),
+    reach: async c => { // done when the screen answers, turns out not to exist, or 10 s pass
+      dial(c);
+      for (let i = 0; i < 50 && links.has(name(c)) && !links.get(name(c)).presence; i++) await new Promise(ok => setTimeout(ok, 200));
+    },
+  };
+}
+
+const MODE = window.claude ? 'claude' : location.protocol === 'https:' ? 'web' : 'wifi';
+let room = null, online = false, dead = false;
+let role = '', code = '';                 // role: '' | join | pad | screen
+let keys = {};                            // remote: button -> [times pressed, held now]
+let g = newGame(), playing = false;       // screen
+let pad = null, seen = {};                // screen: the linked remote, and its presses already played
+
+const others = (r, c) => (room?.peers() ?? []).filter(p => p.presence.role === r && (r === 'pad' ? p.presence.to : p.presence.code) === (c ?? p.presence.code));
+const announce = () => room?.presence({
+  role: role || null,
+  code: role === 'screen' ? code : null,
+  state: role === 'screen' ? (g.over ? 'over' : playing ? 'play' : 'pause') : null,
+  pad: role === 'screen' && pad ? pad.peer : null,
+  to: role === 'pad' ? code : null,
+  k: role === 'pad' ? { ...keys } : null,
+}).catch(() => {});
+
+function go(next, withCode = '') {
+  role = next;
+  // shortcut: two screens can draw the same code (1 in 9000), use six digits if many play at once
+  code = next === 'screen' && !withCode ? String(1000 + Math.floor(Math.random() * 9000)) : withCode;
+  g = newGame(); playing = false; pad = null; keys = {};
+  try { sessionStorage.setItem('couch', JSON.stringify({ role, code })); } catch {}
+  $('error').textContent = $('code').value = '';
+  announce();
+  onPeers();
+}
+
+function onPeers() {
+  if (role === 'screen') {
+    const pads = others('pad', code);
+    const now = pads.find(p => p.peer === pad?.peer) ?? pads[0] ?? null;
+    const changed = now?.peer !== pad?.peer;
+    pad = now;
+    if (changed) {
+      // Presses are running totals, so a lost message never loses a move.
+      seen = { ...now?.presence.k };
+      'lrd'.split('').forEach(g.release);
+      if (!now) playing = false;
+      announce();
+    } else if (now) {
+      const k = now.presence.k;
+      for (const b of 'plruxd') {
+        const extra = Math.min(k?.[b]?.[0] - (seen[b]?.[0] ?? 0), 5);
+        for (let i = 0; i < extra; i++) press(b);
+        if (!k?.[b]?.[1]) g.release(b);
+      }
+      seen = { ...k };
+    }
+  }
+  render();
+}
+
+/* ---- Buttons ---- */
+
+function press(b) {
+  if (b === 'p') {
+    if (g.over) g = newGame(), playing = true;
+    else playing = !playing;
+    'lrd'.split('').forEach(g.release);
+    announce();
+    render();
+  } else if (playing) g.press(b);
+}
+function button(b, down) {
+  if (role === 'screen') return down ? press(b) : g.release(b);
+  if (role !== 'pad' || !!keys[b]?.[1] === down) return;
+  const el = document.querySelector(`[data-k=${b}]`);
+  if (down && el.disabled) return;
+  keys[b] = [(keys[b]?.[0] ?? 0) + down, +down];
+  el.classList.toggle('on', down);
+  if (down) navigator.vibrate?.(12);
+  announce();
+}
+for (const el of document.querySelectorAll('[data-k]')) {
+  el.onpointerdown = e => { e.preventDefault(); button(el.dataset.k, true); };
+  el.onpointerup = el.onpointercancel = el.onlostpointercapture = () => button(el.dataset.k, false);
+  el.oncontextmenu = e => e.preventDefault();
+}
+const KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'd', ArrowUp: 'u', ' ': 'x', Enter: 'p' };
+for (const type of ['keydown', 'keyup']) addEventListener(type, e => {
+  const el = e.target.closest?.('button,input'), confirm = e.key === ' ' || e.key === 'Enter';
+  if (role !== 'screen' && role !== 'pad' || confirm && el && !el.dataset.k) return;
+  const b = confirm && el ? el.dataset.k : KEYS[e.key];
+  if (!b) return;
+  e.preventDefault();
+  if (!e.repeat) button(b, type === 'keydown');
+});
+const letGo = () => { for (const b of 'plruxd') button(b, false); };
+addEventListener('blur', letGo);
+
+$('asScreen').onclick = () => go('screen');
+$('asPad').onclick = $('unlink').onclick = () => go('join');
+for (const el of document.querySelectorAll('.back')) el.onclick = () => go('');
+const taken = p => p.presence.pad && !room.peers().some(me => me.sameTab && me.peer === p.presence.pad);
+const linkTo = async c => {
+  if (room?.reach && /^\d{4}$/.test(c)) {
+    $('error').textContent = 'Connecting…';
+    await room.reach(c);
+    if (role !== 'join') return;
+  }
+  const found = others('screen', c)[0];
+  if (found && !taken(found)) return go('pad', c);
+  $('error').textContent = !/^\d{4}$/.test(c) ? 'The code is four digits.'
+    : found ? 'That screen already has a remote.' : 'No screen has that code. Check the number on the screen.';
+};
+$('codeForm').onsubmit = e => { e.preventDefault(); linkTo($('code').value.trim()); };
+
+/* ---- Drawing ---- */
+
+const text = (id, s) => { if ($(id).textContent !== String(s)) $(id).textContent = s; };
+const linkNote = () => dead ? (MODE === 'claude' ? 'This view can’t link devices. Open the page in a browser where you’re signed in to Claude.' : 'Linking didn’t load. Reload the page.')
+  : online ? '' : 'Connecting…';
+let listed = '';
+
+function render() {
+  for (const v of ['home', 'join', 'pad', 'screen']) $(v).hidden = v !== (role || 'home');
+  if (role === 'join') {
+    const open = others('screen').filter(p => /^\d{4}$/.test(p.presence.code) && !taken(p)).map(p => p.presence.code);
+    text('found', linkNote() || (open.length ? 'Tap it to connect.' : MODE === 'web' ? 'Pick Screen on your tablet, then type its code here.' : 'No screen is open yet. Pick Screen on your tablet and it shows up here.'));
+    text('nearTitle', { claude: 'Screens open now', web: 'Your last screen', wifi: 'On this Wi-Fi' }[MODE]);
+    $('near').hidden = !open.length;
+    if (open.join() !== listed) {
+      listed = open.join();
+      $('list').replaceChildren(...open.map(c => {
+        const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b');
+        b.className = 'pill';
+        n.textContent = c;
+        b.append('Screen', n);
+        b.onclick = () => linkTo(c);
+        li.append(b);
+        return li;
+      }));
+    }
+  }
+  if (role === 'pad') {
+    const screen = others('screen', code)[0];
+    const ready = online && screen && !taken(screen) && screen.presence.pad;
+    text('link', linkNote() || (!screen ? `Looking for screen ${code}…` : taken(screen) ? 'Another remote has this screen' : `Screen ${code}`));
+    const state = screen?.presence.state;
+    document.querySelector('[data-k=p]').textContent = state === 'over' ? 'Play again' : state === 'play' ? 'Pause' : 'Play';
+    for (const el of document.querySelectorAll('[data-k]')) el.disabled = !ready;
+    if (!ready) letGo();
+  }
+  if (role === 'screen') {
+    text('status', linkNote() || (pad ? 'Remote connected' : `Code ${code}`));
+    $('cover').hidden = playing;
+    $('coverTitle').className = pad || g.over ? '' : 'code';
+    text('coverTitle', g.over ? 'Game over' : pad ? 'Ready' : code);
+    text('coverText', linkNote() || g.over && 'Press Play again on the remote.' || (pad ? 'Press Play on the remote.'
+      : 'Open this page on your phone, pick Remote and connect to this number.'));
+  }
+}
+
+function block(c, x, y, s, color) {
+  c.fillStyle = color; c.fillRect(x, y, s, s);
+  c.fillStyle = '#ffffff66'; c.fillRect(x, y, s, s * .15);
+  c.fillStyle = '#00000038'; c.fillRect(x, y + s * .83, s, s * .17); c.fillRect(x + s * .86, y + s * .15, s * .14, s * .68);
+}
+function fit(canvas) {
+  const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) canvas.width = w, canvas.height = h;
+  const c = canvas.getContext('2d');
+  c.clearRect(0, 0, w, h);
+  return c;
+}
+function draw() {
+  let c = fit($('board'));
+  const s = c.canvas.width / WIDTH, gap = Math.max(1, s * .04);
+  const at = (i, j, f) => f(i * s + gap, j * s + gap, s - 2 * gap);
+  g.board.forEach((row, j) => row.forEach((t, i) => at(i, j, (x, y, z) => {
+    if (t) block(c, x, y, z, COLORS[t]);
+    else c.fillStyle = '#ffffff0b', c.fillRect(x, y, z, z);
+  })));
+  cellsOf(g.shape, g.x, g.ghostY()).forEach(([i, j]) => at(i, j, (x, y, z) => {
+    c.strokeStyle = COLORS[g.type]; c.lineWidth = gap * 2; c.strokeRect(x + gap, y + gap, z - 2 * gap, z - 2 * gap);
+  }));
+  cellsOf(g.shape, g.x, g.y).forEach(([i, j]) => at(i, j, (x, y, z) => block(c, x, y, z, COLORS[g.type])));
+  c = fit($('next'));
+  const n = c.canvas.width / 4;
+  cellsOf(SHAPES[g.next], 0, g.next === 'I' ? -.5 : 0).forEach(([i, j]) => block(c, i * n + 1, j * n + 1, n - 2, COLORS[g.next]));
+  text('score', g.score.toLocaleString()); text('level', g.level); text('lines', g.lines);
+}
+
+let last = 0, lines = 0;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+requestAnimationFrame(function frame(t) {
+  requestAnimationFrame(frame);
+  const ms = Math.min(t - last, 100);
+  last = t;
+  if (role !== 'screen') return;
+  if (playing) {
+    g.tick(ms);
+    if (g.lines > lines && !calm.matches) $('board').animate([{ filter: 'brightness(2.2)' }, { filter: 'none' }], 260);
+    if (g.over) playing = false, announce(), render();
+  }
+  lines = g.lines;
+  draw();
+});
+
+// The tablet gets no touches while you play, so ask it to stay awake.
+const stayAwake = () => { if (role === 'screen') navigator.wakeLock?.request('screen').catch(() => {}); };
+$('asScreen').addEventListener('click', stayAwake);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return stayAwake();
+  letGo();
+  if (role === 'screen' && playing) press('p');
+});
+
+/* ---- Pictures ---- */
+
+const box = (x, y, w, h, fill, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+const brick = (x, y, s, fill) => box(x, y, s, s, fill) + box(x, y, s, s * .15, '#ffffff66') + box(x, y + s * .83, s, s * .17, '#00000038');
+const bricks = (rows, x, y, s) => rows.flatMap((r, j) => [...r].map((c, i) => c === '.' ? '' : brick(x + i * s + .25, y + j * s + .25, s - .5, COLORS[c]))).join('');
+const towers = (heights, fill) => heights.flatMap((h, i) => Array.from({ length: h }, (_, j) => box(i + .04, 30 - j - .96, .92, .92, fill))).join('');
+$('sky').innerHTML = '<circle cx="24" cy="15" r="12.5" fill="#d53a27"/>'
+  + towers([3,4,4,6,9,6,5,5,7,8,8,11,14,11,8,6,6,5,4,4,5,5,4,4,4,5,5,4,6,6,7,9,9,13,16,13,9,7,7,5,5,8,10,8,6,5,4,3], '#ad1f14')
+  + towers([2,2,3,3,4,4,3,2,2,3,5,5,5,3,2,2,1,1,2,2,2,1,1,1,1,1,2,2,1,1,2,3,3,4,6,4,3,2,2,3,3,4,4,3,5,3,2,2], '#8a160e');
+$('tablet').innerHTML = box(0, 0, 200, 150, '#1f0e0c', 12) + box(8, 8, 184, 134, '#dd4a35', 4) + box(68, 11, 64, 128, '#1f0e0c')
+  + bricks(['..........','..........','..........','....T.....','...TTT....','..........','..........','..........','..........','..........','..........','..........','..........','OO........','OO......J.','LLL.....J.','LSS..IIJJ.','SSZZ.OOTT.','JJJZZOOST.','LLLJ.IIII.'], 68, 11, 6.4)
+  + box(22, 104, 34, 7, '#fff', 1) + box(34, 116, 22, 5, '#ffffff99', 1) + box(34, 125, 22, 5, '#ffffff99', 1) + bricks(['.SS', 'SS.'], 144, 20, 9);
+$('phone').innerHTML = box(0, 0, 80, 150, '#1f0e0c', 12) + box(5, 5, 70, 140, '#dd4a35', 8)
+  + box(11, 54, 58, 12, '#1f0e0c', 3) + box(11, 72, 13, 38, '#fff', 3) + box(27, 72, 13, 38, '#fff', 3) + box(43, 72, 26, 38, '#ffd53d', 3)
+  + box(11, 114, 29, 24, '#fff', 3) + box(43, 114, 26, 24, '#fff', 3)
+  + '<g fill="none" stroke="#1f0e0c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 87-4 4 4 4M32 87l4 4-4 4M21 123l4.5 5 4.5-5M56 120v11m-5-4 5 5 5-5M62 91a6 6 0 1 1-2-4.5l2 1.5m0-4v4h-4"/></g>';
+
+/* ---- Start ---- */
+
+render();
+(async () => {
+  const lost = () => { dead = true; online = false; render(); };
+  try { room = await { claude: () => claude.use('room'), web: webRoom, wifi: wifiRoom }[MODE](); } catch {}
+  if (!room) return lost();
+  let wait;
+  room.onConnection(up => {
+    clearTimeout(wait);
+    // Short drops are normal; only show the ones that last.
+    if (up) online = true, render();
+    else wait = setTimeout(() => { online = false; render(); }, 2000);
+  }, lost);
+  room.onPeers(onPeers, lost);
+  // Coming back after the phone reloaded the tab: pick up the same link.
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem('couch')) ?? {}; } catch {}
+  if (role) announce(); else if (saved.role) go(saved.role, saved.code);
+})();
+}
+</script>
+</body>
+</html>
