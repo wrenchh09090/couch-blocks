@@ -2,6 +2,8 @@
 
 A Tetris-style game: one device is the screen, a phone is the remote.
 
+Play: https://wrenchh09090.github.io/couch-blocks/
+
 ## Online, no sign-in
 
 Put `index.html`, `game.js` and `peerjs.min.js` on any https host, such as GitHub Pages.
